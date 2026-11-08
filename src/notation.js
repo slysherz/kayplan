@@ -35,6 +35,7 @@ export function readPlan(text, places) {
   // "4x", "4×" or "4*", or a range, "2-4x", which counts as its middle
   const COUNT = /^(\d+)(?:\s*-\s*(\d+))?\s*[x×*](?![a-z])\s*/i;
   const times = m => m[2] ? (+m[1] + +m[2]) / 2 : +m[1];
+  const EVERY = /^a\s+cada(?![\p{L}])\s*/iu;
   let pos = 0;
   function peek(re) { return re.exec(s.slice(pos)); }
   function ws() { const m = peek(/^\s+/); if (m) pos += m[0].length; }
@@ -88,6 +89,8 @@ export function readPlan(text, places) {
       const ch = s.charAt(pos);
       if (ch === '' || ch === '+' || ch === '/' || ch === ')' || ch === '(') break;
       if (ch === '-') { pos++; continue; }
+      // "c/" before an amount and "a cada" end the effort: what follows is done inside it (see block)
+      if (peek(/^c\s*\/(?=\s*\d)/i) || peek(EVERY)) break;
       const zz = zone();
       if (zz) { for (const r of reps) { if (!r.zone) r.zone = zz; } last = zz; continue; }
       if ((m = peek(COUNT))) { pos += m[0].length; k *= times(m); continue; }
@@ -121,9 +124,45 @@ export function readPlan(text, places) {
       if (after && !zoneOf) zoneOf = after; else if (!after) pos = here;
     } else body = effort(false);
     ws();
+    let inside = null;
+    if (body && peek(/^c\s*\/(?=\s*\d)/i)) {
+      // efforts inside a continuous one, as the club writes them:
+      // "60'R1 c/30''R4 a cada 15' (15',30',45')". The marks in brackets say how many; with no
+      // marks, one every interval, none at the very end.
+      pos += peek(/^c\s*\//i)[0].length;
+      const work = effort(false);
+      if (work) {
+        const { every, marks } = cadence();
+        const unit = body.k === 1 && body.reps.length === 1 ? (body.reps[0].m ? (body.reps[0].sec ? null : 'm') : 'sec') : null;
+        let n = marks.length;
+        if (!n && every && unit && every[unit] && !every[unit === 'm' ? 'sec' : 'm']) n = Math.max(Math.ceil(body.reps[0][unit] / every[unit] - 1e-9) - 1, 1);
+        // where the first one comes: the first mark, else one interval in
+        const first = marks.length ? marks[0] : every;
+        inside = { work, count: n || 1, unit, first };
+      }
+    } else if (body) {
+      // "20'' R3+ a cada 15' (15', 30')" on its own: the marks are how many times
+      const { marks } = cadence();
+      if (marks.length) body.k *= marks.length;
+    }
+    ws();
     let rest = null;
     if (s.charAt(pos) === '/') { pos++; rest = effort(true); }
-    return { kind: 'block', count, body, rest, zone: zoneOf, set };
+    return { kind: 'block', count, body, rest, zone: zoneOf, set, inside };
+  }
+  // "a cada 15'" and the marks after it, "(15', 30', 45')" or "(15'+30'+45')"
+  function cadence() {
+    let every = null, marks = [], m;
+    ws();
+    if ((m = peek(EVERY))) { pos += m[0].length; ws(); every = amount(); ws(); }
+    if ((m = peek(/^\(\s*(\d+\s*(?:'|km|m)?\s*(?:[,;+]\s*\d+\s*(?:'|km|m)?\s*)*)\)/i))) {
+      pos += m[0].length;
+      marks = m[1].split(/[,;+]/).map(x => {
+        const v = parseFloat(x);
+        return /km/i.test(x) ? { sec: 0, m: v * 1000 } : /m/i.test(x) ? { sec: 0, m: v } : /'/.test(x) || !every || every.sec ? { sec: v * 60, m: 0 } : { sec: 0, m: v };
+      });
+    }
+    return { every, marks };
   }
   function sequence(inParen) {
     const items = [];
@@ -163,7 +202,10 @@ export function readPlan(text, places) {
       return tot;
     }
     const z = node.zone || given;
+    const start = {};
+    merge(start, clock, 1);
     const one = run(node.body, z, inSet || node.set);
+    if (node.inside) within(node, one, z, start, inSet || node.set);
     // the rest comes after every amount of the effort: "4'-6'-4'/1'" has three rests
     const rests = node.body && node.body.kind === 'effort' ? node.body.reps.length : 1;
     const pause = run(node.rest, z, inSet || node.set);
@@ -172,12 +214,35 @@ export function readPlan(text, places) {
     if (node.body && node.body.kind === 'effort') {
       const w = node.body.piece, r = node.rest && node.rest.piece;
       w.times *= node.count;
+      if (node.inside) node.inside.work.piece.times *= node.count;
       if (r) w.restAfter = { sec: r.sec, m: r.m, zone: r.zone };
     }
     // the clock has run through the block once; the other times come before whatever follows
     merge(clock, one, node.count - 1);
     merge(tot, one, node.count);
     return tot;
+  }
+
+  // Efforts done inside a continuous one ("60'R1 c/30''R4 a cada 15'"): they count in their own zone,
+  // and their time (or distance) comes out of the continuous one, so the session stays 60'. One, `one`,
+  // is the block's totals so far; start is the clock before the block.
+  function within(node, one, z, start, inSet) {
+    const { work, count, unit, first } = node.inside;
+    const base = node.body.piece, bz = base.zone || '?';
+    const once = run(work, z, inSet);
+    const p = work.piece;
+    p.times *= count;
+    merge(one, once, count);
+    merge(clock, once, count - 1);
+    // what is paddled before the first of them: the continuous effort up to the first mark
+    if (first) { p.before = {}; merge(p.before, start, 1); add(p.before, bz, first, 1); }
+    // out of the continuous effort, when both are written in the same unit
+    const other = unit === 'm' ? 'sec' : 'm';
+    const cut = unit && !Object.keys(once).some(k => once[k][other]) ? Math.min(Object.values(once).reduce((n, t) => n + t[unit], 0) * count, base[unit]) : 0;
+    if (cut && one[bz]) {
+      one[bz][unit] -= cut; clock[bz][unit] -= cut;
+      base[unit] -= cut; base.reps[0][unit] -= cut;
+    }
   }
 
   // a zone and a colon at the head is the zone of the whole session

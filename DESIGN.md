@@ -19,8 +19,8 @@ Mockup with dummy data: [mockups/level1-layouts.html](mockups/level1-layouts.htm
 
 ## 1. Context
 
-- **Club:** about 13 athletes, from Menor (9–10) to Senior. The largest groups are Menores/Iniciados and Juniors. The roster, category ages and last season's races are in [../provas.md](../provas.md).
-- **Current practice:** session ideas, landmark distances and a month-by-month log are in [../planificacao.md](../planificacao.md). Kayplan uses the same session notation.
+- **Club:** about 13 athletes, from Menor (9–10) to Senior. The largest groups are Menores/Iniciados and Juniors. The roster, category ages and last season's races are in `~/archive/canoagem/treino/provas.md`.
+- **Current practice:** session ideas, landmark distances and a month-by-month log are in `~/archive/canoagem/treino/planificacao.md`. Kayplan uses the same session notation.
 - **Theory source:** the Grau II coaching course slides (*Planeamento e treino das capacidades físicas na canoagem*, André Bastos Coelho), at `/home/diogribe/archive/canoagem/curso-grau-2/componente-especifica/wetransfer_videos-ginasio-kayak-e-canoa_2024-03-18_1757/`. Zone definitions and the annual plan layout come from there unless marked as an assumption.
 - **Season shape:** training starts in September/October. Races run from March to August. The race calendar is published partway through the season.
 
@@ -211,7 +211,7 @@ Level 1. Agreed on 2026-10-02.
 
 ### 6.2 Races and events
 
-A separate view: one editable table, like the one in [../provas.md](../provas.md).
+A separate view: one editable table, like the one in `~/archive/canoagem/treino/provas.md`.
 
 | Column | Notes |
 |---|---|
@@ -419,7 +419,7 @@ The first version only shows the numbers and shades. Turning the comparisons abo
 
 Level 1. The session is typed as text in the notation below. The tool reads it to work out the session's main zone (section 8.1.1); the coach does not pick one.
 
-Sessions are typed in the notation already used in [../planificacao.md](../planificacao.md) and in the course.
+Sessions are typed in the notation already used in `~/archive/canoagem/treino/planificacao.md` and in the course.
 
 ```
 session := block ("+" block)*
@@ -523,7 +523,7 @@ The Iniciado result is where the coach would step in and replace the middle with
 
 Level 3. A blueprint is a saved session: notation, main zone, place (water, pool, gym, land), and a free-text note.
 
-- **Library:** seeded from the "Sugestões de treino" lists in [../planificacao.md](../planificacao.md).
+- **Library:** seeded from the "Sugestões de treino" lists in `~/archive/canoagem/treino/planificacao.md`.
 - **Save:** any session can be saved as a blueprint.
 - **History:** every past session can be found and copied, whether or not it was saved as a blueprint.
 - **Suggesting:** from an empty slot, "from blueprint" lists blueprints and past sessions, filtered by zone and place, least recently used first. The week's dominant content preselects the zone filter.

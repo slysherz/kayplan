@@ -18,6 +18,7 @@ import { suggestions } from './suggest.js';
 import { weekSheet, sheetHtml } from './export.js';
 import { httpStore } from './store-http.js';
 import { githubStore, setupLink, readSetup } from './store-github.js';
+import { memoryStore } from './store-memory.js';
 import { tr, dec, setLang, getLang, LANGS } from './lang.js';
 
 const CW = 26, LAB = 104;   // width of a week column and of the row labels, in px
@@ -47,11 +48,13 @@ const stateName = x => ({ developing: tr('developing'), maintaining: tr('maintai
 
 const params = new URLSearchParams(location.search);
 // Where the plan is: the files next to the local server when the page comes from it; anywhere else,
-// a folder of a GitHub repository, opened with a token this browser keeps (DESIGN.md 6.5).
-const hosted = !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname) || params.has('github');
+// a folder of a GitHub repository, opened with a token this browser keeps (DESIGN.md 6.5). A page
+// built by tools/single-page.mjs carries its season's files and keeps them in memory.
+const carried = globalThis.KAYPLAN_SEASON || null;
+const hosted = !carried && (!/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname) || params.has('github'));
 let account = null;     // { repo, dir, token }: the repository this browser opens
 let signin = null;      // { message } while the form that asks for the repository is shown
-let store = hosted ? null : httpStore();
+let store = carried ? memoryStore(carried.files) : hosted ? null : httpStore();
 
 let data = null;        // the plan as loaded, with the edits made here
 let known = null;       // the files' stamp when data was loaded
@@ -64,7 +67,8 @@ let reveal = true;      // scroll the sheet to the selected week on the next dra
 let uid = 0;
 const state = { plan: null, band: null, week: null, sel: null, view: 'sheet', edit: null, problems: false, event: null, grid: 'sessions', zone: null, day: null, full: false };
 
-// the language: ?lang= in the address, else the one chosen on this device, else the browser's
+// the language: ?lang= in the address, else the one chosen on this device, else the one a carried
+// season was built with, else the browser's
 function useLang(l, keep) {
   setLang(l);
   document.documentElement.lang = getLang() === 'pt' ? 'pt-PT' : 'en';
@@ -73,12 +77,13 @@ function useLang(l, keep) {
 function firstLang() {
   let saved = null;
   try { saved = localStorage.getItem('kayplan-lang'); } catch (e) { /* no storage */ }
-  return params.get('lang') || saved || (/^pt\b/i.test(navigator.language || '') ? 'pt' : 'en');
+  return params.get('lang') || saved || (carried && carried.lang) || (/^pt\b/i.test(navigator.language || '') ? 'pt' : 'en');
 }
 
-// today comes from the clock; ?asof=YYYY-MM-DD shows the page as of another date
+// today comes from the clock; ?asof=YYYY-MM-DD, or the date a carried season was built for, shows the
+// page as of another date
 function now() {
-  const a = params.get('asof');
+  const a = params.get('asof') || (carried && carried.asof);
   return a && isDate(a) ? a : clockToday();
 }
 

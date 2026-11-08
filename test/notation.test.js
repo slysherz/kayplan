@@ -111,6 +111,24 @@ test('each effort is kept: its repetitions, its rest, and what comes before it',
   assert.equal(readPlan("4' R2-2' R3", []).pieces[0].zone, null);
 });
 
+test("efforts inside a continuous one, as the club's sheets write them: c/ … a cada …", () => {
+  const tot = t => Object.fromEntries(Object.entries(parsePlan(t, [])).map(([z, v]) => [z, v.sec || v.m]));
+  // the marks say how many; their time comes out of the 60', which stays 60'
+  assert.deepEqual(tot("60'R1 c/30''R4 a cada 15' (15',30',45')"), { R1: 3510, R4: 90 });
+  assert.deepEqual(tot("75'R1 c/1'R3 a cada 15' (15'+30'+45'+60')"), { R1: 4260, R3: 240 });
+  // with no marks, one every interval and none at the very end
+  assert.deepEqual(tot("70'R1 c/20''R3 a cada 15'"), { R1: 4120, R3: 80 });
+  assert.deepEqual(tot("60' R1 c/10'' R6 a cada 10'"), { R1: 3550, R6: 50 });
+  assert.deepEqual(tot("5km R1 c/200m R3 a cada 1km"), { R1: 4200, R3: 800 });
+  // the first comes one interval in
+  const [base, work] = readPlan("10' R1 + 60'R1 c/30''R4 a cada 15' (15',30',45')", []).pieces.slice(1);
+  assert.deepEqual([base.text, base.sec, work.text, work.zone, work.times], ["60'R1", 3510, "30''R4", 'R4', 3]);
+  assert.deepEqual(work.before, { R1: { sec: 1500, m: 0 } });
+  // marks with no c/ are how many times; "c/" with words after it is not an effort
+  assert.deepEqual(tot("10' R1 + 20'' R3+ a cada 15' (15', 30')"), { R1: 600, 'R3+': 40 });
+  assert.deepEqual(tot('14-16 Km R2 (se possivel c/troca de onda)'), { R2: 15000 });
+});
+
 test('zone variants are read as their base zone', () => {
   assert.deepEqual(parsePlan("10' R1F"), { R1: { sec: 600, m: 0 } });
   assert.deepEqual(parsePlan("4x 2' R3+"), { 'R3+': { sec: 480, m: 0 } });

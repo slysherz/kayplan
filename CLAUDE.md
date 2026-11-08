@@ -4,7 +4,7 @@ Kayplan is a tool for one kayak coach to plan a club's training season. [DESIGN.
 
 ## Rules
 
-1. **No athlete names, ever.** No name, first name or initials of an athlete goes into any file in this folder, into test data, or into a commit message. The athletes are children, this folder is a public GitHub repository, and the plan's repository is read by every token given to them. The plan is written for plans and age bands, never for individuals. The roster is in the coach's notes at `../provas.md`, outside this folder: read it if needed, copy nothing personal from it. Before every commit run `bash tools/check-names.sh`, which searches this folder, `data/` and the commit messages of both for the roster's first names.
+1. **No athlete names, ever.** No name, first name or initials of an athlete goes into any file in this folder, into test data, or into a commit message. The athletes are children, this folder is a public GitHub repository, and the plan's repository is read by every token given to them. The plan is written for plans and age bands, never for individuals. The roster is in the coach's notes at `~/archive/canoagem/treino/provas.md`, outside this folder (the archive synced by MEGA): read it if needed, copy nothing personal from it. Before every commit run `bash tools/check-names.sh`, which searches this folder, `data/` and the commit messages of both for the roster's first names.
 2. **Levels.** The tool is built in three levels (DESIGN.md 2.1), and a level is only started when the coach says the one above works. Level 1 is accepted. Level 2 is being built in steps the coach tries one at a time (see State). Session suggestions (DESIGN.md 8.4) were asked for by the coach on 2026-10-03 and are built. Do not add anything else from level 3 (scaling, generated plans) or from DESIGN.md section 9 unless the coach asks. Prefer a small thing that is right.
 3. **The screen stays calm.** The neutral palette and plain text cells of layout B in [mockups/level1-layouts.html](mockups/level1-layouts.html). No explanatory text on the page, no new colours, no icons.
 4. **One engine.** Everything worked out from the plan is computed in `src/` and used by both the page and the command line. Nothing is computed only in the page's code.
@@ -62,10 +62,12 @@ src/report.js        the command line's text output
 src/store-disk.js    file access on disk; describes the store interface
 src/store-http.js    the same interface for the page, through serve.js
 src/store-github.js  the same interface for the page, through GitHub's API: a folder of a repository
+src/store-memory.js  the same interface held in memory, for a page that carries its season (tools/single-page.mjs)
 src/page.js, page.css  the page: draws what the engine works out, turns clicks into edits
 test/                node --test; test/page-season is the season the page check runs on
 tools/check-names.sh the names check
 tools/page-check.mjs the page check; tools/firefox.mjs drives headless Firefox for it
+tools/single-page.mjs one HTML file holding the page, its code and a season's files, to open with nothing else
 tools/hosted-check.mjs the same for the page as hosted: this folder as GitHub Pages serves it, against a GitHub in memory, and a phone-sized window
 HOSTING.md           how the page and the plan are put on GitHub
 data/                the plan's repository, cloned here (not in this repository): season/, docs/, the club's sheet
@@ -90,6 +92,7 @@ node kayplan.js show zone <zone>                       a zone's card: what it is
 node kayplan.js show types                             what each week type is for, with its load
 node kayplan.js show events                            the races and events table
 npm run hosted-check                                   checks the hosted page in headless Firefox against a GitHub in memory
+node tools/single-page.mjs --dir <folder> --out <file.html> [--asof <date>] [--lang pt]   the page and a season in one file; edits on it stay in memory
 node kayplan.js check                                  errors and warnings; exit code 1 on errors
 npm test                                               engine, command line and server
 npm run page-check                                     the page, in headless Firefox (about two minutes)
@@ -302,6 +305,7 @@ gym: 4-6 exercises, 2-3x 10-15 reps, tempo 2:2
 - **Counts** are written `4x`, `4×` or `4*` (the club's sheets use `*`, the coach, 2026-10-17).
 - **Ranges** count as their middle (the coach, 2026-10-03): `2-4x` or `(7-10)x` for a count, `10-20'`, `15-20''`, `4-6km`, `200-400m` for an amount. An amount range is a smaller bare number, then a larger one with its unit; `4'-6'`, `500-300m` and `250-300` are ladders. `OU` (alternatives) is not understood.
 - **Ladders** (`4'-6'-4' R2/1'`): each amount takes the zone written after it, or else the last zone written in the effort (`4' R2-2' R3` is 4' of R2 and 2' of R3). The rest comes after every amount, so this one has three rests.
+- **Efforts inside a continuous one** (the club's sheets, the coach, 2026-11-08): `60'R1 c/30''R4 a cada 15' (15',30',45')`. What is after `c/` counts in its own zone, as many times as there are marks in the brackets (separated by `,` or `+`), else once every interval with none at the very end (`70' … a cada 15'` is 4). Its time comes out of the continuous effort when both are written in the same unit, so the session stays 60'. The first comes at the first mark, else one interval in (for the `warm` check). `c/` with words after it ("c/troca de onda") is not an effort. `20'' R3+ a cada 15' (15', 30')` with no `c/` is done once per mark.
 - **The reader keeps every effort** (`readPlan` in `src/notation.js`): its repetitions, the rest written after it, whether it is inside brackets, and what is paddled before it first comes up. The checks are worked out from these.
 - **Checks** (`sessionChecks`, `checksView` in `src/checks.js`), per age band, on the band's sessions, never for a session marked `not-done`. A session of the plan's is checked for each band: a zone not in one band's `zones` line is questioned for that band only. `show week` without `--band` prints the checks of a plan's session for each band that has some, as `check <band>:`.
   - a session: a zone not in the band's `zones` line; contents out of the course's order (R5 and R6, then R3, R3+ and R4, then R2 and R1; R1 at the start is the warm-up, R7 has no place in the order); a repetition outside `rep`; the rest after a repetition under `rest`, only for repetitions outside brackets; time in a zone over `most` times its `reference`; work of a `warm` zone starting too early (not off the water). Distances are turned into time with the band's pace.
