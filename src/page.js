@@ -349,11 +349,15 @@ function banner(e) {
     esc(e.name) + '<small>' + words + (e.confirmed ? '' : ' · ' + tr('date not confirmed')) + '</small></button>';
 }
 
+// a session's text on a chip: each part on a line of its own, as in the plan box, with no "+"
+// between them; the column is too narrow to open a set, so a long part wraps where it is
+const chipText = t => outline(t, Infinity).map(l => esc(l.text)).join('<br>');
+
 function chip(s) {
   const c = zc(s.main);
   return '<button class="chip' + (sessionKey(s) === sessionKey(ctx.session) ? ' on' : '') + (s.notDone ? ' off' : '') + '" data-act="pick" data-v="' + sessionKey(s) + '" data-ses="' + sessionKey(s) + '" style="background:' + c.bg + ';color:' + c.fg + '">' +
     '<span class="chip-h">' + placeName(s.place) + (s.band && ctx.plan.bands.length > 1 ? ' · ' + esc(s.band) : '') + (s.main ? ' · ' + s.main : s.place === 'water' ? ' · ' + tr('no zone') : '') + (s.alt ? ' · ' + tr('alternative') : '') + (s.notDone ? ' · ' + tr('not done') : '') + '</span>' +
-    (s.name ? '<span class="chip-n">' + esc(s.name) + '</span>' + (s.text ? '<span class="chip-t mono light">' + esc(s.text) + '</span>' : '') : '<span class="chip-t mono">' + esc(s.text || tr('Empty session')) + '</span>') + '</button>';
+    (s.name ? '<span class="chip-n">' + esc(s.name) + '</span>' + (s.text ? '<span class="chip-t mono light">' + chipText(s.text) + '</span>' : '') : '<span class="chip-t mono">' + (s.text ? chipText(s.text) : esc(tr('Empty session'))) + '</span>') + '</button>';
 }
 
 // The plan box of a session: its title on the first line, its plan laid out under it. A copy of the

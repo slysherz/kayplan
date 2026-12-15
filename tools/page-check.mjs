@@ -241,6 +241,13 @@ try {
   assert.equal(await text('.zpill'), 'R1');
   assert.deepEqual([await text('.day:nth-child(4) .chip-n'), await text('.day:nth-child(4) .chip-t')], ['Técnica', "60' R1"]);
   assert.ok(await ff.js('return document.querySelector(".day:nth-child(4) .chip-t").classList.contains("light")'));
+  // a chip has each part of its session on a line of its own, with no "+" between them
+  await ff.keys(ff.DOWN + ff.END + " + 4x 1' R3/1'");
+  await saved();
+  assert.equal(await ff.js('return document.querySelector(".day:nth-child(4) .chip-t").innerHTML'), "60' R1<br>4x 1' R3/1'");
+  await ff.keys(ff.BACKSPACE.repeat(" + 4x 1' R3/1'".length));
+  await saved();
+  assert.match(file('plans/juniors/sessions.txt'), /^2026-10-14: Técnica = 60' R1$/m);
   // the copy behind the box: the title's line marked, the plan under it lighter
   assert.deepEqual([await text('.plan-m .pm-t'), await text('.plan-m .pm-r')], ['Técnica', "60' R1 "]);
   assert.ok(await ff.js('return document.querySelector(".plan-m .pm-r").classList.contains("light")'));
@@ -728,7 +735,7 @@ try {
   assert.match(sheetDoc, /class="title"><div><span>The Club<\/span>[^]*class="season"><div><span>Época 2026- Setembro\/Outubro<\/span>[^]*class="dates"><div><span>28 de Setembro a 4 de Outubro<\/span>/);
   assert.match(sheetDoc, /class="day"><div><span>Segunda<\/span>[^]*class="day"><div><span>Domingo<\/span>/);
   assert.equal(await text('[data-act=export]'), 'Export');
-  assert.match(sheetDoc, /class="place"><div><span>Água<\/span>[^]*class="text"><div><span>1km R1 \+ 8x 4' R2\/1'R0 \+ 1km R1<\/span>[^]*class="note"><div><span>\(K2 on the last four reps\)<\/span>/);
+  assert.match(sheetDoc, /class="place"><div><span>Água<\/span>[^]*class="text"><div><span>1km R1<\/span>[^]*class="text"><div><span>8x 4' R2\/1'R0<\/span>[^]*class="text"><div><span>1km R1<\/span>[^]*class="note"><div><span>\(K2 on the last four reps\)<\/span>/);
   assert.equal(await ff.js('const r = document.getElementById("sheet-frame").getBoundingClientRect(); return r.width + r.height'), 0);
   // a second export replaces the first frame
   await ff.click('[data-act=export]');
