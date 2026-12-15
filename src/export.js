@@ -17,8 +17,9 @@ const MONTH_NAMES = {
   pt: ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 };
 const PLACE = { water: 'Water', pool: 'Pool', gym: 'Gym', land: 'Run' };
-// how many characters of a session's text fit in a day's column, and of a title at the bottom
-const WIDTH = 40, BOX = 34;
+// how many characters of a session's text fit in a day's column, of a title at the bottom, and of a
+// note (smaller type) in a day's column
+const WIDTH = 40, BOX = 34, NOTE = 56;
 
 const month = iso => (MONTH_NAMES[getLang()] || MONTH_NAMES.en)[+iso.slice(5, 7) - 1];
 const day = iso => tr('{0} {1}', +iso.slice(8), month(iso));
@@ -40,16 +41,19 @@ export function wrapped(text, width) {
   return lines;
 }
 
+// Lines no longer than width, broken at spaces (a word longer than width stays whole).
+export function byWords(text, width) {
+  const out = [];
+  for (const word of String(text || '').split(/\s+/).filter(Boolean)) {
+    const last = out.length - 1;
+    if (last >= 0 && out[last].length + 1 + word.length <= width) out[last] += ' ' + word; else out.push(word);
+  }
+  return out;
+}
+
 // Lines no longer than width: wrapped at a "+" first, then a line still too long at its spaces.
 export function fitted(text, width) {
-  return wrapped(text, width).flatMap(line => {
-    const out = [];
-    for (const word of line.split(' ')) {
-      const last = out.length - 1;
-      if (last >= 0 && out[last].length + 1 + word.length <= width) out[last] += ' ' + word; else out.push(word);
-    }
-    return out;
-  });
+  return wrapped(text, width).flatMap(line => byWords(line, width));
 }
 
 // What the sheet of one band's week holds: the plan's sessions and the band's own. With no band, the
@@ -115,7 +119,8 @@ export function weekSheet(data, planId, band, n, today) {
 const cell = (t, k) => ({ t, k });
 
 // The rows of the days, each seven cells (null for an empty one). The sessions of a day are stacked
-// as the club does it: the place, a blank row, the title, the text, the notes; the next one after a "+", with no
+// as the club does it: the place, a blank row, the title, the text, the notes (each wrapped to the column, so
+// that a long one does not run over the next day's); the next one after a "+", with no
 // blank row; then the alternatives after a line of their own. Each stack takes the rows of its
 // tallest day, so that what comes next starts on the same row in every column.
 export function dayRows(sh) {
@@ -128,7 +133,7 @@ export function dayRows(sh) {
   // titled: how many rows of titles the block has, so that a day with none leaves them empty
   const stack = (x, first, titled) => [...(first ? [] : [cell('+', 'plus')]), cell(x.place, 'place'), ...(first ? [null] : []),
     ...Array.from({ length: titled }, (_, r) => x.title[r] ? cell(x.title[r], 'name') : null),
-    ...x.lines.map(t => cell(t, 'text')), ...x.notes.map(t => cell('(' + t + ')', 'note'))];
+    ...x.lines.map(t => cell(t, 'text')), ...x.notes.flatMap(t => byWords('(' + t + ')', NOTE).map(l => cell(l, 'note')))];
   const sessions = (lists, label) => {
     if (!lists.some(l => l.length)) return;
     if (label) {

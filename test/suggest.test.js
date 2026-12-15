@@ -225,6 +225,16 @@ test('a session\'s text on the sheet: on one line, or wrapped at a "+" that ends
   assert.deepEqual(wrapped("R2: 3x(4'-6'-6'-4'/1')/3' + 5x 2' R3+/2'", 20), ["R2: 3x(4'-6'-6'-4'/1')/3' +", "5x 2' R3+/2'"]);
 });
 
+test('a long note on the sheet is wrapped to its day\'s column, not run over the next day\'s', async () => {
+  const long = 'free water until eleven, then only the short stretch; two minutes easy between the sets of the morning';
+  const data = await season(f => { f['plans/group-a/sessions.txt'] = "2026-01-20 older: 6km R1\n  " + long + "\n2026-01-21 older: 6km R1\n  short\n"; });
+  const rows = dayRows(weekSheet(data, 'group-a', 'older', 3, TODAY));
+  const notes = c => rows.map(r => r[c]).filter(x => x && x.k === 'note').map(x => x.t);
+  assert.ok(notes(1).length > 1 && notes(1).every(t => t.length <= 56));
+  assert.equal(notes(1).join(' '), '(' + long + ')');
+  assert.deepEqual(notes(2), ['(short)']);
+});
+
 test('a session\'s title: before its plan and "=" in the file, shown above the plan on the sheet, the days lined up', async () => {
   const text = "2026-01-20 older gym: Força I = Supino 60% + Tração 60%\n  half\n2026-01-20 older: 6km R1\n2026-01-22 older: Técnica = 10' R1 + 2x(5km R1/5' R0)\n2026-01-24 older: 60' R1\n";
   const r = parseSessions(text);
