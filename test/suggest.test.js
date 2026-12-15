@@ -183,18 +183,18 @@ test('the week sheet: a column a day, each session with its place, its lines and
   // in the day's order, the alternatives last; the other band, the empty session and the one not done are left out
   assert.deepEqual(sh.days[1].sessions, [
     { place: 'Gym', alt: false, title: [], lines: ['circuit <A>'], notes: [] },
-    { place: 'Water', alt: false, title: [], lines: ["1km R1 + 8x 4' R2/1' R0 + 1km R1"], notes: ['crew boats on the last four', 'watch the stroke rate'] },
+    { place: 'Water', alt: false, title: [], lines: ['1km R1', "8x 4' R2/1' R0", '1km R1'], notes: ['crew boats on the last four', 'watch the stroke rate'] },
     { place: 'Gym', alt: true, title: [], lines: ['long circuit'], notes: [] },
     { place: 'Run', alt: true, title: [], lines: ["45-60' R1"], notes: [] }]);
   assert.deepEqual([sh.days[2].sessions, sh.days[3].sessions], [[], []]);
   // a row a line, as the club's spreadsheet: the place, a blank row, the text, the notes; a "+" before
   // the next; the alternatives after their own line
   const rows = dayRows(sh), col = c => rows.map(r => r[c] ? r[c].k + ' ' + r[c].t : '');
-  assert.deepEqual(col(1), ['place Gym', '', 'text circuit <A>', 'plus +', 'place Water', "text 1km R1 + 8x 4' R2/1' R0 + 1km R1", 'note (crew boats on the last four)', 'note (watch the stroke rate)',
+  assert.deepEqual(col(1), ['place Gym', '', 'text circuit <A>', '', '', 'plus +', 'place Water', 'text 1km R1', "text 8x 4' R2/1' R0", 'text 1km R1', 'note (crew boats on the last four)', 'note (watch the stroke rate)',
     '', 'label For those not on the water;', '', 'place Gym', '', 'text long circuit', 'plus +', 'place Run', "text 45-60' R1", '']);
   // the Saturday's session starts on the same row as the Tuesday's first
-  assert.deepEqual(col(5).slice(0, 3), ['place Water', '', "text 20' R1 + 4x 10'' R6/2' + 10' R1"]);
-  assert.equal(rows.length, 18);
+  assert.deepEqual(col(5).slice(0, 5), ['place Water', '', "text 20' R1", "text 4x 10'' R6/2'", "text 10' R1"]);
+  assert.equal(rows.length, 22);
   const html = sheetHtml(sh);
   assert.match(html, /<td style="[^"]*" class="place"><div><span>Gym<\/span><\/div><\/td>/);
   assert.match(html, /class="label"><div><span>For those not on the water;<\/span>/);
@@ -250,8 +250,9 @@ test('a session\'s title: before its plan and "=" in the file, shown above the p
   const sh = weekSheet(data, 'group-a', 'older', 3, TODAY), rows = dayRows(sh);
   const col = c => rows.map(r => r[c] ? r[c].k + ' ' + r[c].t : '');
   // Tuesday: the gym's title; Thursday: its own on the same row; Saturday, with none, an empty row there
-  assert.deepEqual(col(1).slice(0, 8), ['place Gym', '', 'name Força I', 'text Supino 60% + Tração 60%', 'note (half)', 'plus +', 'place Water', 'text 6km R1']);
-  assert.deepEqual(col(3).slice(0, 4), ['place Water', '', 'name Técnica', "text 10' R1 + 2x(5km R1/5' R0)"]);
+  // each part of the plan on a line of its own, as the page shows it where it is typed
+  assert.deepEqual(col(1).slice(0, 9), ['place Gym', '', 'name Força I', 'text Supino 60%', 'text Tração 60%', 'note (half)', 'plus +', 'place Water', 'text 6km R1']);
+  assert.deepEqual(col(3).slice(0, 5), ['place Water', '', 'name Técnica', "text 10' R1", "text 2x(5km R1/5' R0)"]);
   assert.deepEqual(col(5).slice(0, 4), ['place Water', '', '', "text 60' R1"]);
   assert.match(sheetHtml(sh), /class="name"><div><span>Força I<\/span>/);
   // a titled session of the band's own is suggested under its title, and found by it

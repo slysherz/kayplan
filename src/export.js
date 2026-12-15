@@ -3,7 +3,7 @@
 // spreadsheet, so the rows line up across the days: the places, the "+" between sessions, the line
 // for those not on the water. The page prints it; the command line writes it.
 
-import { partsOf } from './notation.js';
+import { partsOf, outline } from './notation.js';
 import { weekView, noteParts } from './engine.js';
 import { tr, getLang } from './lang.js';
 
@@ -41,6 +41,13 @@ export function wrapped(text, width) {
   return lines;
 }
 
+// A session's text on the sheet as the page lays it out where it is typed (outline): each part of
+// the session on a line of its own, with no "+" between them, and a set too long for the column
+// opened over several.
+export function planLines(text, width) {
+  return outline(text, width).map(l => l.text);
+}
+
 // Lines no longer than width, broken at spaces (a word longer than width stays whole).
 export function byWords(text, width) {
   const out = [];
@@ -66,7 +73,7 @@ export function fitted(text, width) {
 //   file     the name the sheet is saved under; it names the band only in a plan with several bands
 //            and when the band has something of its own that week: otherwise the sheet is the plan's
 //   title    the session's title (or its library name) as lines, [] when it has none
-//   lines    the session's text as wrapped lays it out
+//   lines    the session's text as planLines lays it out
 //   alt      it is done in place of the others: these come last, under their own line
 //   anyDay   the sessions of the whole week, done on any day of it, at the bottom like the club's gym
 //            tables: [{ title, lines }], the title its title (or its library name), after its place in the
@@ -85,7 +92,7 @@ export function weekSheet(data, planId, band, n, today) {
   const shown = list => list.filter(written).sort((a, b) => a.alt - b.alt).map(x => ({
     place: tr(PLACE[x.place] || 'Water'), alt: x.alt,
     title: x.name ? fitted(x.name, WIDTH) : [],
-    lines: wrapped(x.text, WIDTH),
+    lines: planLines(x.text, WIDTH),
     notes: String(x.notes || '').split(/\r?\n/).map(t => t.trim()).filter(Boolean)
   }));
   return {
